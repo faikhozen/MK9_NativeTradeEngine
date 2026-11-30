@@ -144,6 +144,7 @@ namespace StunModifier {
         // Visual & HUD & Match
         bool showHitOutcomeBadges;
         bool disableBlood;
+        int  fatalityDisableMode;
         bool disableBackground;
         float voidBgColor[3];
         bool enableFloorGrid;

@@ -31,6 +31,8 @@ using SetHiddenFn=void(__thiscall*)(void*,uint32_t);
 static SetHiddenFn s_SetHidden=nullptr;
 using AttachFn=void(__thiscall*)(void*,void*,void*,void*);
 static AttachFn s_Attach=nullptr;
+static bool (*s_ExtraHidePredicate)(uintptr_t)=nullptr;
+static bool (*s_ExtraHidePredicate2)(uintptr_t)=nullptr;
 static std::atomic<unsigned> s_BlockedUnhides{0};
 static std::atomic<unsigned> s_AttachGuards{0};
 static uintptr_t s_PreviousLevel=0;
@@ -165,7 +167,10 @@ static void Record(const Component& c,Kind kind) {
 static void __fastcall SetHiddenHook(void* object,void*,uint32_t hidden) {
     std::lock_guard<std::recursive_mutex> guard(s_Lock);
     Component c; Kind kind=Kind::Keep;
-    if(!hidden && WantedNow((uintptr_t)object,c,kind)) {
+    if(!hidden && ((s_ExtraHidePredicate && s_ExtraHidePredicate((uintptr_t)object)) ||
+                   (s_ExtraHidePredicate2 && s_ExtraHidePredicate2((uintptr_t)object)))) {
+        hidden=1;
+    } else if(!hidden && WantedNow((uintptr_t)object,c,kind)) {
         // Record native intent to show it, even if the mod already hid it.
         Record(c,kind); hidden=1; ++s_BlockedUnhides;
     }
@@ -194,10 +199,19 @@ static bool HideBeforeAttach(const Component& c) {
         return true;
     } __except(EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
+static void HideRawBeforeAttach(uintptr_t object) {
+    __try {
+        if(object>=0x01000000 && object!=0xDEADBEEF)
+            *(uint32_t*)(object+0x120)|=4;
+    } __except(EXCEPTION_EXECUTE_HANDLER) {}
+}
 static void __fastcall AttachHook(void* object,void*,void* scene,void* actor,void* transform) {
     std::lock_guard<std::recursive_mutex> guard(s_Lock);
     Component c; Kind kind=Kind::Keep;
-    if(WantedNow((uintptr_t)object,c,kind)) {
+    if((s_ExtraHidePredicate && s_ExtraHidePredicate((uintptr_t)object)) ||
+       (s_ExtraHidePredicate2 && s_ExtraHidePredicate2((uintptr_t)object))) {
+        HideRawBeforeAttach((uintptr_t)object);
+    } else if(WantedNow((uintptr_t)object,c,kind)) {
         if(!HiddenNow(c) && HideBeforeAttach(c)) Record(c,kind);
         ++s_AttachGuards;
     }

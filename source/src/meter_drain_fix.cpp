@@ -800,35 +800,38 @@ namespace MK9TradeFix {
             }
 
             // Practice Super Meter Automation (FULL & REFILL)
-            for (int p = 1; p <= 2; ++p) {
-                void* pChar = (p == 1) ? p1 : p2;
-                if (!pChar || (uintptr_t)pChar < 0x01000000) continue;
+            // Active in Training Mode regardless of P2 Dummy control, unless in-game Super Meter is already set to FULL.
+            if (IsTrainingMode() && !IsNativeSuperMeterFull()) {
+                for (int p = 1; p <= 2; ++p) {
+                    void* pChar = (p == 1) ? p1 : p2;
+                    if (!pChar || (uintptr_t)pChar < 0x01000000) continue;
 
-                __try {
-                    uint32_t actionState = *(uint32_t*)((uintptr_t)pChar + 0x1D4);
-                    bool isAttackingAction = (actionState >= 0x5000 && actionState <= 0x5FFF && actionState != 0x5208) ||
-                                             (actionState >= 0x2000 && actionState <= 0x201F) ||
-                                             (p == 1 ? g_P1_Lifecycle.inMove : g_P2_Lifecycle.inMove);
-                    if (isAttackingAction) {
-                        s_LastAttackFrame[p] = frame;
-                    }
-
-                    if (g_SuperMeterPracticeMode == SuperMeterPracticeMode::FULL) {
-                        float curM = GetPlayerMeter(p);
-                        if (curM >= 0.0f && curM < 0.999f) {
-                            SetPlayerMeter(p, 1.0f);
+                    __try {
+                        uint32_t actionState = *(uint32_t*)((uintptr_t)pChar + 0x1D4);
+                        bool isAttackingAction = (actionState >= 0x5000 && actionState <= 0x5FFF && actionState != 0x5208) ||
+                                                 (actionState >= 0x2000 && actionState <= 0x201F) ||
+                                                 (p == 1 ? g_P1_Lifecycle.inMove : g_P2_Lifecycle.inMove);
+                        if (isAttackingAction) {
+                            s_LastAttackFrame[p] = frame;
                         }
-                    } else if (g_SuperMeterPracticeMode == SuperMeterPracticeMode::REFILL) {
-                        // 4 seconds = 240 frames at 60fps
-                        if (frame >= s_LastAttackFrame[p] + 240) {
+
+                        if (g_SuperMeterPracticeMode == SuperMeterPracticeMode::FULL) {
                             float curM = GetPlayerMeter(p);
                             if (curM >= 0.0f && curM < 0.999f) {
                                 SetPlayerMeter(p, 1.0f);
-                                LogTrace("[SUPER METER REFILL | F%llu] P%d idle without attacking for 4.0s -> Super meter refilled to 100%%", frame, p);
+                            }
+                        } else if (g_SuperMeterPracticeMode == SuperMeterPracticeMode::REFILL) {
+                            // 4 seconds = 240 frames at 60fps
+                            if (frame >= s_LastAttackFrame[p] + 240) {
+                                float curM = GetPlayerMeter(p);
+                                if (curM >= 0.0f && curM < 0.999f) {
+                                    SetPlayerMeter(p, 1.0f);
+                                    LogTrace("[SUPER METER REFILL | F%llu] P%d idle without attacking for 4.0s -> Super meter refilled to 100%%", frame, p);
+                                }
                             }
                         }
-                    }
-                } __except (EXCEPTION_EXECUTE_HANDLER) {}
+                    } __except (EXCEPTION_EXECUTE_HANDLER) {}
+                }
             }
 
             // Combat Meter Expenditure Tracking (Raw Special, Normal->Special Cancel, Normal->Dash Cancel)

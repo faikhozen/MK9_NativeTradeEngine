@@ -1,11 +1,11 @@
 # MK9 Native Physical Trade Engine
 
-**Mortal Kombat Komplete Edition · Windows PC / Steam · v0.6710b**  
+**Mortal Kombat Komplete Edition · Windows PC / Steam · v0.6710c**  
 **By Fai Khozen** · [Support on Ko-fi](https://ko-fi.com/faikhozen) · [Reports / Contact](https://x.com/faikhozen)
 
 A deep native gameplay mod, training lab suite, frame-data engine, and visual capture toolkit for *Mortal Kombat Komplete Edition* (PC). It features true physical attack trading, comprehensive practice dummy recording and reversal automation, interactive frame-data timelines, skeletal collision visualization, stage Void Mode / green-screen capture, customizable combat rules, and an in-game graphical overlay.
 
-[Revision history](docs/CODEX_CHANGELOG.md) · [Release validation](docs/PUBLIC_RELEASE_v06710b.md) · [Macro diagnostics](docs/MACRO_DIAGNOSTICS.md) · [Hotkey guide](docs/HOTKEYS.md)
+[Revision history](docs/CODEX_CHANGELOG.md) · [Release validation](docs/PUBLIC_RELEASE_v06710c.md) · [Macro diagnostics](docs/MACRO_DIAGNOSTICS.md) · [Hotkey guide](docs/HOTKEYS.md)
 
 ---
 
@@ -139,9 +139,12 @@ Press **`~` (Tilde / Grave Accent)** at any time during gameplay or practice to 
   * **Attack Hitboxes (Red circles)**: Traverses live attack sphere records directly from `PLAYER_COL_INFO`.
   * **Body Hurtboxes (Green/Yellow circles)**: Traverses the native skeletal hurtbox array updated per frame.
   * **Pushboxes (Cyan circles)**: Displays fighter penetration volumes and character separation radii.
-* **Clean Fighters**:
-  * Suppresses all blood particles, sprays, smears, and ground pooling during matches.
-  * Suppresses cosmetic battle damage, clothes tearing, and skin bruising. Health damage, hit reactions, and mechanics function normally.
+* **Clean Fighters, X-Ray Visuals & Fatality Control**:
+  * **Clean Fighters**: Suppresses all blood particles, sprays, smears, and ground pooling during matches, as well as cosmetic battle damage, clothes tearing, and skin bruising. Health damage, hit reactions, and mechanics function normally.
+  * **Disable X-Ray Attack Visuals & Custom Screen Filter (Streaming Mode)**: Hides X-Ray skeleton/organ overlays (`Skully`, `Meaty`, `NPC_XRay_*`, `Organ_Xray*`), translucent skin overrides, and fighter B&W desaturation while keeping fighters, weapons, and X-Ray damage intact. Includes customizable **Desaturation**, **Brightness**, **RGB Tint**, **Presets**, and **Live Preview**.
+  * **Fatality Control**: Two clean modes (persisted in presets as `fatalityDisableMode`):
+    * **Block During Finish Him/Her (Redirect to Jab / FP)**: Blocks Human and Ladder CPU Fatalities, Stage Fatalities, and Babalities and cleanly redirects them into a standing jab (FP/1) with zero post-match hang.
+    * **Invisible Fatality (GPU-Only)**: Hides fighter and translucent VFX draw calls during active fatalities directly in `DrawIndexedPrimitive` without stopping UE3 animation ticking, preserving the `+250` Koins banner and next-stage transitions.
   * Displays live telemetry: blood effects cleared, mesh resets, and fault counts.
 * **Stage Background & Floor Grid (Void Mode)**:
   * **Disable Stage Background (Void Mode)**: D3D9 hook intercepts draw calls to suppress static scenery meshes, props, decals, and skyboxes. Active strictly inside 3D matches when health bars appear.
@@ -387,6 +390,25 @@ P1 uses top-row **`4`** (or **`Backspace`**), optionally with **`A` / `D`** for 
 
 ---
 
+## What's New in v0.6710c
+
+* **Disable X-Ray Attack Visuals & Custom Screen Filter (Streaming Mode)**:
+  * Added 13 native UE3 / MwyCinema hooks (`src/xray_visuals_policy.hpp`, `src/xray_visuals_runtime.hpp`) to suppress X-Ray skeleton/organ overlays (`Skully`, `Meaty`, `NPC_XRay_*`, `Organ_Xray*`), translucent skin overrides, and fighter B&W desaturation (`UInterpTrackFloatProp::UpdateTrack` at `0x007A4110`, `OutputDesaturation` bit `[this+0x78] & 8`) while preserving fighter weapons (Nightwolf, Jade, Stryker, Cyber Sub-Zero, Quan Chi, Kenshi, Kitana) and authentic X-Ray damage/mechanics.
+  * Added customizable X-Ray filter controls (**Desaturation**, **Brightness**, **RGB Tint**, **Presets**, and **Live Preview**) under **3D Visualizer & Display -> Clean Fighters**.
+* **Fatality Control Overhaul (Human & Ladder CPU Safe)**:
+  * Removed the legacy Skip-Finish-Him mode that could hang stage transitions and replaced it with two verified modes (`fatalityDisableMode` `0..2`, preset-persistent):
+    * **Mode 1 — Block During Finish Him/Her (Redirect to Standing Jab / FP)**: Hooks all 4 native finisher eligibility checks (`CheckAIFatality` `0x008A70D0`, `CheckFatalityElig` `0x008A9F90`, `CheckBabalityElig` `0x008AA0D0`, `CheckBabalityCond` `0x0089BA50`) plus `type == 3 || 10 || 15` in `attack_restrictions.cpp` so attempted Fatalities, Stage Fatalities, and Babalities by Human players or Ladder CPU redirect cleanly into a standing jab (FP/1) without hanging the next stage.
+    * **Mode 2 — Invisible Fatality (GPU-Only)**: Moves fatality hiding to `IDirect3DDevice9::DrawIndexedPrimitive` (skipping `!is2D && (hasSkinning || isTranslucentVFX)` while a fatality is active) with zero UE3 `SetHidden` calls, keeping UE3 animation ticking intact so the `+250` Koins banner and next-match load complete cleanly.
+* **Coupled Hit-Grab Trade Freeze Fix (Option A — Clean Winner Priority)**:
+  * Resolved rare trading freezes when two-actor coupled hit-grabs (e.g., **Jax Air Grab** colliding with air attacks, **Stryker Baton Takedown**, Kano Choke, Mileena Neckbite) clashed with incoming strikes and aborted the grabber's script thread while leaving the victim stranded in a slave reaction.
+  * Added universal native coupled-grab detection (`src/grab_trade_policy.hpp` + `ResolveReactionMetadata` mirroring `0x0045A4E0`) checking attacker-private reaction packages, non-normal `throw_attack` (`atkType == 11`), and coupled-grab reaction symbols while keeping normals, Jade `b+BP`, and standard physical specials trade-eligible.
+  * Added **Priority Rule 5.5** in `src/trade_engine.cpp` so coupled hit-grabs always resolve with a single clean winner (grab wins vs non-grab; earlier startup or 50/50 parity on grab vs grab), and hardened `FlushDeferredHit()` to abort the defender's preserved attack thread before applying a flushed coupled hit-grab.
+* **Console UI & Quality-of-Life (Included from dev8-r2)**:
+  * Moved `| Super Meter:` (`NORMAL` / `FULL` / `REFILL`) into the top menu bar next to `Display:` and enabled it in Training Mode even when P2 Dummy is not set to `Human`.
+  * Removed the misplaced controller port assignment box from the top of the **Extras** tab (kept in **Recording Settings** and **Reversal Settings**).
+  * Updated in-game console title bar and runtime log banner to `v0.6710c`.
+* **Expanded Automated Regression Suite**: Test suite expanded to **1,177 automated offline verification checks** passing cleanly (including X-Ray visual policy checks and coupled hit-grab trade policy checks).
+
 ## What's New in v0.6710b
 
 * **Recording with Assigned Training Device**: Reads native assigned-device actions instead of hardcoded keyboard aliases, properly supporting P1 controller / P2 WASD, numpad, or direct XInput pads. Playback feeds the target native device before input-history generation. The panel displays live P1/P2 assigned devices. [Assigned device details](docs/RECORDING_ASSIGNED_DEVICE.md).
@@ -431,7 +453,7 @@ P1 uses top-row **`4`** (or **`Backspace`**), optionally with **`A` / `D`** for 
    ```text
    ...\Mortal Kombat Komplete Edition\DiscContentPC\
    ```
-4. Launch the game through Steam or `MKKE.exe`. Check that the console overlay opens with **`~`** and displays **v0.6710b**.
+4. Launch the game through Steam or `MKKE.exe`. Check that the console overlay opens with **`~`** and displays **v0.6710c**.
 
 **Uninstallation**: Simply close the game and delete or rename `dinput8.dll` from `DiscContentPC`.
 

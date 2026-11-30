@@ -9,6 +9,7 @@ using SetTemplateFn=void(__thiscall*)(void*,void*);
 using ActivateFn=void(__thiscall*)(void*,int);
 static SetTemplateFn s_SetTemplate=nullptr;
 static ActivateFn s_Activate=nullptr;
+static bool (*s_ExtraParticleSuppress)(uintptr_t)=nullptr;
 static bool IsBlood(uintptr_t asset) {
     __try {
         if(asset<0x01000000 || asset==0xDEADBEEF) return false;
@@ -20,19 +21,26 @@ static bool IsBlood(uintptr_t asset) {
 }
 static bool ClearParticle(void* component) {
     __try {
-        if(!IsBlood(*(uintptr_t*)((uintptr_t)component+0x258))) return false;
+        const uintptr_t tmpl=*(uintptr_t*)((uintptr_t)component+0x258);
+        const bool suppressBlood=s_Enabled.load() && IsBlood(tmpl);
+        const bool suppressXRay=XRayVisuals::ShouldSuppressParticle(tmpl);
+        const bool suppressExtra=s_ExtraParticleSuppress && s_ExtraParticleSuppress(tmpl);
+        if(!suppressBlood && !suppressXRay && !suppressExtra) return false;
         s_SetTemplate(component,nullptr); // Native SetTemplate(NULL) destroys old emitter instances.
-        ++s_BloodTemplates; return true;
+        if(suppressBlood) ++s_BloodTemplates;
+        return true;
     } __except(EXCEPTION_EXECUTE_HANDLER) { ++s_Faults; return false; }
 }
 static void __fastcall SetTemplateHook(void* component,void*,void* asset) {
     StageVisibility::BeforeParticleTemplateChange(component);
     if(s_Enabled.load() && IsBlood((uintptr_t)asset)) { asset=nullptr; ++s_BloodTemplates; }
+    else if(XRayVisuals::ShouldSuppressParticle((uintptr_t)asset)) { asset=nullptr; }
+    else if(s_ExtraParticleSuppress && s_ExtraParticleSuppress((uintptr_t)asset)) { asset=nullptr; }
     s_SetTemplate(component,asset);
     StageVisibility::ApplyParticleVisibility(component);
 }
 static void __fastcall ActivateHook(void* component,void*,int attached) {
-    if(s_Enabled.load() && ClearParticle(component)) ++s_BloodActivations;
+    if((s_Enabled.load() || XRayVisuals::IsEnabled() || (s_ExtraParticleSuppress && s_ExtraParticleSuppress(0))) && ClearParticle(component)) ++s_BloodActivations;
     StageVisibility::ApplyParticleVisibility(component);
     s_Activate(component,attached);
     StageVisibility::ApplyParticleVisibility(component);

@@ -8,6 +8,13 @@ namespace ExtraGameplay {
 
     // Configuration Toggles
     extern bool g_DisableBlood;                 // Suppress blood particles and cosmetic battle damage on both fighters
+    extern int  g_FatalityDisableMode;          // 0=Off, 1=No Fatalities Code (Skip Finish Him), 2=Block During Finish Him (Human & CPU), 3=Allow w/ Pitch Black Screen
+    extern bool g_DisableXRayVisuals;           // Suppress X-Ray skeletal/organ visuals, translucent skin, and screen filters (attack still lands)
+    extern bool g_XRayUseCustomFilter;          // Replace X-Ray screen filter with custom Desaturation / Brightness / RGB Tint
+    extern bool g_XRayPreviewFilterAlways;      // Preview custom filter continuously outside of X-Ray attacks
+    extern float g_XRayFilterDesaturation;      // 0.0 (full color) .. 1.0 (black & white)
+    extern float g_XRayFilterBrightness;        // 0.25 .. 2.00 (1.00 = normal)
+    extern float g_XRayFilterTint[3];           // RGB tint (1,1,1 = neutral)
     extern bool g_DisableBackground;            // Disable Stage Background (Void / Black Screen)
     extern float g_VoidBgColor[3];              // Void Background / Green Screen Color (RGB)
     extern bool g_EnableFloorGrid;              // Enable 3D Floor Training Grid
@@ -45,6 +52,12 @@ namespace ExtraGameplay {
     void RenderStageVisibilityUI();
     void RenderCleanFightersUI();
     void FinalizeCleanFighters();
+    void RenderFatalityControlUI();
+    bool ShouldBlockFatalityExecution();
+    bool IsFatalityBlackoutActive();
+    bool IsFatalityVisualHideActive();
+    void NotifyFatalityDrawHidden();
+    void NotifyFatalityCommandBlocked();
     bool IsSoulStealOngoing();
 
     // Controller Input Interception (Invoked from hkXInputGetState & hkXInputGetStateEx)

@@ -27,6 +27,7 @@ namespace MK9TradeFix {
         bool     isSpecial = false;
         bool     isProjectile = false;
         bool     isXRay = false;
+        bool     isCoupledGrab = false;
         bool     defenderWasPropNormal = false;
         MoveClass moveClass = MOVE_CLASS_NORMAL_LIMB;
     };

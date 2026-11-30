@@ -313,6 +313,7 @@ namespace StunModifier {
             p.enableDefDmgGain = false; p.defDmgGain = 0.025f; p.defDmgFilter = 0;
             p.showHitOutcomeBadges = false;
             p.disableBlood = false;
+            p.fatalityDisableMode = 0;
             p.disableBackground = false; p.enableFloorGrid = false;
             p.floorGridColor[0] = 0.0f; p.floorGridColor[1] = 0.85f; p.floorGridColor[2] = 1.0f;
             p.floorGridCenterColor[0] = 1.0f; p.floorGridCenterColor[1] = 1.0f; p.floorGridCenterColor[2] = 1.0f;
@@ -344,6 +345,7 @@ namespace StunModifier {
             p.enableDefDmgGain = true; p.defDmgGain = 0.008f; p.defDmgFilter = 1;
             p.showHitOutcomeBadges = true;
             p.disableBlood = false;
+            p.fatalityDisableMode = 0;
             p.disableBackground = false; p.enableFloorGrid = false;
             p.floorGridColor[0] = 0.0f; p.floorGridColor[1] = 0.85f; p.floorGridColor[2] = 1.0f;
             p.floorGridCenterColor[0] = 1.0f; p.floorGridCenterColor[1] = 1.0f; p.floorGridCenterColor[2] = 1.0f;
@@ -375,6 +377,7 @@ namespace StunModifier {
             p.enableDefDmgGain = true; p.defDmgGain = 0.008f; p.defDmgFilter = 1;
             p.showHitOutcomeBadges = true;
             p.disableBlood = false;
+            p.fatalityDisableMode = 0;
             p.disableBackground = false; p.enableFloorGrid = false;
             p.floorGridColor[0] = 0.0f; p.floorGridColor[1] = 0.85f; p.floorGridColor[2] = 1.0f;
             p.floorGridCenterColor[0] = 1.0f; p.floorGridCenterColor[1] = 1.0f; p.floorGridCenterColor[2] = 1.0f;
@@ -467,6 +470,7 @@ namespace StunModifier {
 
         p.showHitOutcomeBadges = HitIndicationHUD::g_ShowHitIndicationHUD;
         p.disableBlood = ExtraGameplay::g_DisableBlood;
+        p.fatalityDisableMode = ExtraGameplay::g_FatalityDisableMode;
         p.disableBackground = ExtraGameplay::g_DisableBackground;
         p.voidBgColor[0] = ExtraGameplay::g_VoidBgColor[0];
         p.voidBgColor[1] = ExtraGameplay::g_VoidBgColor[1];
@@ -580,6 +584,7 @@ namespace StunModifier {
 
         HitIndicationHUD::g_ShowHitIndicationHUD = p.showHitOutcomeBadges;
         ExtraGameplay::g_DisableBlood = p.disableBlood;
+        ExtraGameplay::g_FatalityDisableMode = (p.fatalityDisableMode >= 0 && p.fatalityDisableMode <= 2) ? p.fatalityDisableMode : 0;
         ExtraGameplay::g_DisableBackground = p.disableBackground;
         ExtraGameplay::g_VoidBgColor[0] = p.voidBgColor[0];
         ExtraGameplay::g_VoidBgColor[1] = p.voidBgColor[1];
@@ -687,6 +692,7 @@ namespace StunModifier {
             fprintf(f, "defDmgFilter=%d\n", p.defDmgFilter);
             fprintf(f, "showHitOutcomeBadges=%d\n", p.showHitOutcomeBadges ? 1 : 0);
             fprintf(f, "disableBlood=%d\n", p.disableBlood ? 1 : 0);
+            fprintf(f, "fatalityDisableMode=%d\n", p.fatalityDisableMode);
             fprintf(f, "disableBackground=%d\n", p.disableBackground ? 1 : 0);
             fprintf(f, "voidBgColor=%.3f,%.3f,%.3f\n", p.voidBgColor[0], p.voidBgColor[1], p.voidBgColor[2]);
             fprintf(f, "enableFloorGrid=%d\n", p.enableFloorGrid ? 1 : 0);
@@ -813,6 +819,10 @@ namespace StunModifier {
                     else if (strcmp(key, "defDmgFilter") == 0) ep.defDmgFilter = atoi(val);
                     else if (strcmp(key, "showHitOutcomeBadges") == 0) ep.showHitOutcomeBadges = (atoi(val) != 0);
                     else if (strcmp(key, "disableBlood") == 0) ep.disableBlood = (atoi(val) != 0);
+                    else if (strcmp(key, "fatalityDisableMode") == 0) {
+                        int m = atoi(val);
+                        ep.fatalityDisableMode = (m >= 0 && m <= 3) ? m : 0;
+                    }
                     else if (strcmp(key, "disableBackground") == 0) ep.disableBackground = (atoi(val) != 0);
                     else if (strcmp(key, "voidBgColor") == 0) {
                         float r = 0.0f, g = 0.0f, b = 0.0f;

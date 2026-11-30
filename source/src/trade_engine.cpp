@@ -8,6 +8,7 @@
 #include "simulation.hpp"
 #include "meter_drain_fix.hpp"
 #include "move_priority.hpp"
+#include "grab_trade_policy.hpp"
 #include "profiler.hpp"
 #include "stun_modifier.hpp"
 #include "free_camera.hpp"
@@ -102,6 +103,63 @@ namespace MK9TradeFix {
     }
     static bool s_TradeHooksReady = false;
     bool AreTradeEngineHooksReady() { return s_TradeHooksReady; }
+
+    // Mirrors native 0x0045A4E0 to resolve the target reaction ScriptPackage and
+    // function symbol name from (param_3, param_4) without side effects.
+    static void ResolveReactionMetadata(
+        void* pAttacker,
+        uint32_t param_3,
+        int param_4,
+        bool* outIsAttackerPrivatePkg,
+        char* outFuncName,
+        size_t outFuncNameSize
+    ) {
+        if (outIsAttackerPrivatePkg) *outIsAttackerPrivatePkg = false;
+        if (outFuncName && outFuncNameSize > 0) outFuncName[0] = '\0';
+        if (!pAttacker || (uintptr_t)pAttacker < 0x01000000 || param_3 < 0x01000000 || param_4 == 0) return;
+
+        __try {
+            uintptr_t attackerPkg = *(uintptr_t*)((uintptr_t)pAttacker + 0x2A8);
+            uintptr_t resolvedPkg = (uintptr_t)param_3;
+            uint32_t  funcIdx = 0;
+
+            if (param_4 < 0) {
+                uint32_t impIdx = (uint32_t)param_4 & 0x7FFFFFFFu;
+                if (impIdx == 0) return;
+                uintptr_t impTable = *(uintptr_t*)(resolvedPkg + 0x94);
+                if (impTable < 0x01000000 || impTable == 0xDEADBEEF) return;
+                uintptr_t impEntry = *(uintptr_t*)(impTable + impIdx * 4 - 4);
+                if (impEntry < 0x01000000 || impEntry == 0xDEADBEEF) return;
+                uintptr_t impPkg = *(uintptr_t*)(impEntry + 0x10);
+                if (impPkg < 0x01000000 || impPkg == 0xDEADBEEF) return;
+                resolvedPkg = impPkg;
+                funcIdx = *(uint32_t*)(impEntry + 0x18);
+            } else {
+                funcIdx = (uint32_t)param_4;
+            }
+
+            if (attackerPkg >= 0x01000000 && attackerPkg != 0xDEADBEEF && resolvedPkg == attackerPkg) {
+                if (outIsAttackerPrivatePkg) *outIsAttackerPrivatePkg = true;
+            }
+
+            if (outFuncName && outFuncNameSize > 0 && resolvedPkg >= 0x01000000 && resolvedPkg != 0xDEADBEEF && funcIdx > 0) {
+                uint32_t fnCount = *(uint32_t*)(resolvedPkg + 0x20);
+                uintptr_t fnTable = *(uintptr_t*)(resolvedPkg + 0x8C);
+                if (fnCount > 0 && fnCount < 5000 && funcIdx <= fnCount && fnTable >= 0x01000000 && fnTable != 0xDEADBEEF) {
+                    uintptr_t fnRec = *(uintptr_t*)(fnTable + (funcIdx - 1) * 4);
+                    if (fnRec >= 0x01000000 && fnRec != 0xDEADBEEF) {
+                        const char* sym = *(const char**)fnRec;
+                        if (sym && (uintptr_t)sym >= 0x00400000 && (uintptr_t)sym < 0x7FFE0000 && sym[0] >= 32 && sym[0] <= 126) {
+                            strncpy_s(outFuncName, outFuncNameSize, sym, _TRUNCATE);
+                        }
+                    }
+                }
+            }
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            if (outIsAttackerPrivatePkg) *outIsAttackerPrivatePkg = false;
+            if (outFuncName && outFuncNameSize > 0) outFuncName[0] = '\0';
+        }
+    }
 
     DeferredHitContext g_DeferredHit;
     bool g_InCase1Resolution = false;
@@ -258,6 +316,13 @@ namespace MK9TradeFix {
         // Stun modifier evaluated BEFORE native damage / reaction alters character state
         StunModifier::OnHitEvaluation(attPlr, defPlr, pDefender, pAttacker, isBlocked, hit.rxID, hit.damage, &atk);
 
+        // If a coupled hit-grab was deferred and flushes as a clean hit, abort the
+        // defender's preserved attack thread first (mirroring 0x008ACD3C -> 0x008ACD79)
+        // so a lingering hitbox on the next frame cannot interrupt the grabber mid-grab.
+        if (!isBlocked && hit.isCoupledGrab && oAbortAttackerThread_OnHit && pDefender) {
+            oAbortAttackerThread_OnHit(pDefender, nullptr, nullptr);
+        }
+
         if (oApplyDamageAndReactions) {
             int* defParam1 = (hit.param_1 && (uintptr_t)hit.param_1 > 0x01000000) ? 
                              hit.param_1 : (int*)hit.param_1_storage;
@@ -409,6 +474,19 @@ namespace MK9TradeFix {
         }
 
         AttackClassification atk = AnalyzeAttack(pAttacker, pDefender, param_1, param_5, param_7, param_8);
+
+        bool curIsBlockedHit = (param_6 != 0 || param_4 == 0x00 || param_4 == 0x01);
+        bool curRxInAttackerPkg = false;
+        char curRxFuncName[96] = { 0 };
+        ResolveReactionMetadata(pAttacker, param_3, param_4, &curRxInAttackerPkg, curRxFuncName, sizeof(curRxFuncName));
+        GrabTradePolicy::AttackSnapshot curGrabSnap;
+        curGrabSnap.moveClass = atk.moveClass;
+        curGrabSnap.atkType = atk.atkType;
+        curGrabSnap.isProjectile = atk.isProjectile;
+        curGrabSnap.isBlocked = curIsBlockedHit;
+        curGrabSnap.isAttackerPrivateReaction = curRxInAttackerPkg;
+        curGrabSnap.reactionFuncName = curRxFuncName[0] ? curRxFuncName : nullptr;
+        bool curIsCoupledGrab = GrabTradePolicy::IsCoupledHitGrab(curGrabSnap);
 
         const char* classLabel = "[NORMAL ATTACK (Limb)]";
         if (atk.moveClass == MOVE_CLASS_NORMAL_WEAPON) {
@@ -887,6 +965,71 @@ namespace MK9TradeFix {
                 }
             }
 
+            // Priority Rule 5.5 (Option A): Coupled Hit-Grab Clean Winner Priority
+            // Two-actor coupled hit-grabs (e.g. Jax Air Grab, Stryker Baton Takedown,
+            // Kano Choke) lock the victim in a slave reaction driven by the grabber's
+            // script thread. Resolving them as a mutual trade aborts the grabber's
+            // thread and leaves the victim frozen; always resolve with a single winner.
+            bool defIsCoupledGrab = g_DeferredHit.isCoupledGrab;
+            if (curIsCoupledGrab || defIsCoupledGrab) {
+                int curPlr = attPlr;
+                int defAttPlrGrab = (g_DeferredHit.pAttacker == GetP2Char()) ? 2 : 1;
+                uint64_t curStart = (curPlr == 2) ? g_P2_AttackStartFrame : g_P1_AttackStartFrame;
+                uint64_t defStart = (defAttPlrGrab == 2) ? g_P2_AttackStartFrame : g_P1_AttackStartFrame;
+
+                GrabTradePolicy::ClashOutcome grabOutcome = GrabTradePolicy::ResolveCoupledGrabClash(
+                    curIsCoupledGrab, defIsCoupledGrab, curStart, defStart, curPlr, defAttPlrGrab, g_CurrentFrame
+                );
+
+                if (grabOutcome == GrabTradePolicy::ClashOutcome::CurrentWins) {
+                    g_DeferredHit.isPending = false;
+                    LogTrace("====================================================================");
+                    LogTrace(" >>> [COUPLED HIT-GRAB PRIORITY WIN] P%d (%s, Rx: %s) cleanly beat P%d! <<<",
+                             curPlr, atk.category, curRxFuncName[0] ? curRxFuncName : "private_pkg", defAttPlrGrab);
+                    LogTrace("====================================================================");
+                    StunModifier::OnHitEvaluation(curPlr, defAttPlrGrab, pDefender, pAttacker, false, param_4, param_7, &atk);
+                    if (oAbortAttackerThread_OnHit && pDefender) {
+                        oAbortAttackerThread_OnHit(pDefender, nullptr, nullptr);
+                    }
+                    if (oApplyDamageAndReactions && pDefender) {
+                        oApplyDamageAndReactions(in_ECX, edxUnused, param_1, pDefender, param_3, param_4, param_5, param_6, param_7, param_8);
+                    }
+                    OnHitOrBlockEvent(curPlr, defAttPlrGrab, false, g_CurrentFrame, param_8);
+                    SanitizeFighterWeaponState(pDefender);
+                    if (defAttPlrGrab == 1) { g_P1_AttackStartFrame = 0; g_P1_LastScriptFunc = -1; }
+                    else { g_P2_AttackStartFrame = 0; g_P2_LastScriptFunc = -1; }
+                    g_LastHitFrame = g_CurrentFrame;
+                    g_LastHitAttacker = curPlr;
+                    return;
+                } else if (grabOutcome == GrabTradePolicy::ClashOutcome::DeferredWins) {
+                    g_DeferredHit.isPending = false;
+                    LogTrace("====================================================================");
+                    LogTrace(" >>> [COUPLED HIT-GRAB PRIORITY WIN] Deferred P%d coupled hit-grab cleanly beat P%d! <<<",
+                             defAttPlrGrab, curPlr);
+                    LogTrace("====================================================================");
+                    StunModifier::OnHitEvaluation(defAttPlrGrab, curPlr, pAttacker, pDefender, false, g_DeferredHit.rxID, g_DeferredHit.damage, nullptr);
+                    if (oAbortAttackerThread_OnHit && pAttacker) {
+                        oAbortAttackerThread_OnHit(pAttacker, nullptr, nullptr);
+                    }
+                    if (oApplyDamageAndReactions && g_DeferredHit.pDefender) {
+                        int* defParam1 = (g_DeferredHit.param_1 && (uintptr_t)g_DeferredHit.param_1 > 0x01000000) ?
+                                         g_DeferredHit.param_1 : param_1;
+                        void* defECX = (g_DeferredHit.in_ECX && (uintptr_t)g_DeferredHit.in_ECX > 0x01000000) ?
+                                       g_DeferredHit.in_ECX : in_ECX;
+                        oApplyDamageAndReactions(defECX, nullptr, defParam1, g_DeferredHit.pDefender, g_DeferredHit.param_3,
+                                                 g_DeferredHit.rxID, (uint8_t*)&g_DeferredHit.param_5_storage,
+                                                 g_DeferredHit.param_6, g_DeferredHit.damage, g_DeferredHit.param_8);
+                    }
+                    OnHitOrBlockEvent(defAttPlrGrab, curPlr, false, g_CurrentFrame, g_DeferredHit.param_8);
+                    SanitizeFighterWeaponState(pAttacker);
+                    if (curPlr == 1) { g_P1_AttackStartFrame = 0; g_P1_LastScriptFunc = -1; }
+                    else { g_P2_AttackStartFrame = 0; g_P2_LastScriptFunc = -1; }
+                    g_LastHitFrame = g_CurrentFrame;
+                    g_LastHitAttacker = defAttPlrGrab;
+                    return;
+                }
+            }
+
             // Mutual Trades
             g_InCase1Resolution = true;
             g_TradeEventCount++;
@@ -1018,6 +1161,7 @@ namespace MK9TradeFix {
             g_DeferredHit.isSpecial     = (atk.moveClass == MOVE_CLASS_SPECIAL || atk.moveClass == MOVE_CLASS_EX_SPECIAL);
             g_DeferredHit.isProjectile  = atk.isProjectile;
             g_DeferredHit.isXRay        = (atk.moveClass == MOVE_CLASS_XRAY);
+            g_DeferredHit.isCoupledGrab = curIsCoupledGrab;
             g_DeferredHit.moveClass     = atk.moveClass;
 
             LogTrace("[CLASH HOLD] Deferred P%d hit on P%d (Damage: %.1f%%, RxID: %d). Awaiting return hit...",

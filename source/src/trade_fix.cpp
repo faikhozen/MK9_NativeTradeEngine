@@ -1,7 +1,7 @@
 #include "attack_restrictions.hpp"
 // ============================================================================
 // Mortal Kombat 9 (Komplete Edition) - Native Physical Trade Engine Mod
-// Version: 0.6710b-dev8-r1 (Void Mode, 3D Floor Grid, Stage Bounds & VFX Lighting Overhaul)
+// Version: 0.6710c (X-Ray Visuals, Fatality Control Overhaul & Coupled Hit-Grab Trade Fix)
 // Release Build Architecture: x86 MSVC Dynamic Hook (dinput8.dll wrapper)
 // Target Executable: Mortal Kombat Komplete Edition (MKKE.exe - PC Steam)
 
@@ -33,7 +33,7 @@ namespace MK9TradeFix {
 
     void Initialize() {
         LogTrace("====================================================================");
-        LogTrace(" Mortal Kombat 9 Native Physical Trade Engine Mod (v0.6710b-dev8-r1)");
+        LogTrace(" Mortal Kombat 9 Native Physical Trade Engine Mod (v0.6710c)");
         LogTrace("====================================================================");
         LogTrace("===============================================================================");
 

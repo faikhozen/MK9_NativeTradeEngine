@@ -1,14 +1,14 @@
 {
-  "version": "0.6710b",
-  "dll_sha256": "61ef1df24f7711078671fc1cf511fad3865968065c9192aa8631e821d9feacba",
+  "version": "0.6710c",
+  "dll_sha256": "8c43c2c6a6ad1811f45fd7224bf63c837d7151155002076f4c42864f36566c65",
   "files": [
-    {
-      "path": "README.md",
-      "sha256": "1befe707ee3ec00c34ea5c326f419be171483ab0cae9af8cbe6a1331973d06e0"
-    },
     {
       "path": "build_x86.bat",
       "sha256": "69f2c67f81feadf64694b12821c5df237a5ae7d616f26da3cb4b13f04568e7d4"
+    },
+    {
+      "path": "README.md",
+      "sha256": "c1ed398f8f56cf8c9552d8f42778ecb7df905c5afb692d64927abf85c0566b46"
     },
     {
       "path": "src\\anim_viewer.cpp",
@@ -40,7 +40,7 @@
     },
     {
       "path": "src\\attack_restrictions.cpp",
-      "sha256": "cd85f60370bf82b8f2c1ac554455600a421f67a1299665cab06745cbae50a17a"
+      "sha256": "427df10453ff7356281d618070852f2521dfe9e1b187b1cfa6f9fe690c6cf48e"
     },
     {
       "path": "src\\attack_restrictions.hpp",
@@ -64,7 +64,7 @@
     },
     {
       "path": "src\\clean_fighters_runtime.hpp",
-      "sha256": "bd5ff5187698a0eac85bc44a4d8d019789ce1648460c0830f8a505d033834794"
+      "sha256": "cbfb77a588d2b6fdba719d89b7de8125c6bc67e74dd34ff0b8e0f624e5d6ed0b"
     },
     {
       "path": "src\\collision_visualizer.cpp",
@@ -136,11 +136,15 @@
     },
     {
       "path": "src\\extra_gameplay.cpp",
-      "sha256": "887fad44027962d19964c211c744c62c661b3a4f50259defbb05d187ff94dda0"
+      "sha256": "0d05da63df174bcafa8ce4e42f115b7eb2e744b691ee75ed49b056dd902dc016"
     },
     {
       "path": "src\\extra_gameplay.hpp",
-      "sha256": "15a021c76572ef75c8d7084c8e30a9237412628d8ec8ad2b517ba41a150d1b04"
+      "sha256": "b136bcfed9f36ee51a771dddaa7879ff85c3dce77f1afafe5e31427492b7a097"
+    },
+    {
+      "path": "src\\fatality_control_runtime.hpp",
+      "sha256": "d769deac40dbbd0930f14f5b1db29ecc79ebeef3809e8cb88c62b034cbb20dbf"
     },
     {
       "path": "src\\frame_data.cpp",
@@ -159,6 +163,10 @@
       "sha256": "1cd8aa1598060483a09dcf933b4a77536c46f858cafc0b28499b2f8055fe7482"
     },
     {
+      "path": "src\\grab_trade_policy.hpp",
+      "sha256": "3446da99c19a3a34095afc2b93a6b0df5a5b768de85c8d53618de37712e747b2"
+    },
+    {
       "path": "src\\hit_outcome_policy.hpp",
       "sha256": "44fde7bab53701762ff62229a222f4bcca0eb59c1732e84f565dbc2f9b35d808"
     },
@@ -167,8 +175,64 @@
       "sha256": "66fce6ca2b859ef23f734f36f47a7024e06690babc45ed9383a8aa95cb189131"
     },
     {
+      "path": "src\\imgui\\imconfig.h",
+      "sha256": "a253e82c1960f8aa7594a51a8ac606a6235738c923f12d67a7742e88bf07ed63"
+    },
+    {
+      "path": "src\\imgui\\imgui.cpp",
+      "sha256": "594831847b5e0c95d15554c61c47a9e204d9ce87deed0b504e9c661a31bdb28c"
+    },
+    {
+      "path": "src\\imgui\\imgui.h",
+      "sha256": "8470a6ba7841f0f2ddd50e137005079b27d6f61021c5372a72a628e6d8d27f08"
+    },
+    {
+      "path": "src\\imgui\\imgui_draw.cpp",
+      "sha256": "8f4867550086b3bd8444f232098b85a526c27dafb4df7ade772bc73cf8c217ec"
+    },
+    {
+      "path": "src\\imgui\\imgui_impl_dx9.cpp",
+      "sha256": "87f52b1e3b4a7c5036342c5945c9602a39190a3f6743a92935019d3e6f792959"
+    },
+    {
+      "path": "src\\imgui\\imgui_impl_dx9.h",
+      "sha256": "b494bd91c3aec6d7972f29c16abe992c2008e15c168b48cba0bcbced882c7260"
+    },
+    {
+      "path": "src\\imgui\\imgui_impl_win32.cpp",
+      "sha256": "677ed71e7d7d44cf0693ecd6a480366121885e7c1ee19ae3bdd7d6a5ea230a2f"
+    },
+    {
+      "path": "src\\imgui\\imgui_impl_win32.h",
+      "sha256": "02e1762148172d480cfdef1dab08ee7255ffade2a445379fdd005a301bf28214"
+    },
+    {
+      "path": "src\\imgui\\imgui_internal.h",
+      "sha256": "8304c957f0452f01d23ea951f39e9a94ddb61cd63f26f2ce8c6e5dc44d199d90"
+    },
+    {
+      "path": "src\\imgui\\imgui_tables.cpp",
+      "sha256": "f2ed29a8eb6ef19883a80bf1727120ed2962c0a28e584d4cf70f34f8d061f567"
+    },
+    {
+      "path": "src\\imgui\\imgui_widgets.cpp",
+      "sha256": "9d8a13aae4a217966cdbfc784bec4b9b2abe9bc2290a8ddffd2c4d117b2917bb"
+    },
+    {
+      "path": "src\\imgui\\imstb_rectpack.h",
+      "sha256": "2efa3d5f7d003c19743b15155dad9f46d9f9fc783a18893d703b431d3c990972"
+    },
+    {
+      "path": "src\\imgui\\imstb_textedit.h",
+      "sha256": "6cb9de88e714f42bdbdc25ba190f01e346a2b6eba727c2044acccc7e70966c70"
+    },
+    {
+      "path": "src\\imgui\\imstb_truetype.h",
+      "sha256": "5b7693f174b0458c7bec5522c8d6be4fe606d3f5da5082351959c14e59269b53"
+    },
+    {
       "path": "src\\imgui_overlay.cpp",
-      "sha256": "0bd1dcff4822047777dae7427a04edb30ca1f97050c0dc867ed7c8f4e0532aff"
+      "sha256": "b7f6b4c2ab8161e09fda96e3150bafd28d8d2cbad1bb93447f81e52e695f991f"
     },
     {
       "path": "src\\imgui_overlay.hpp",
@@ -240,11 +304,63 @@
     },
     {
       "path": "src\\meter_drain_fix.cpp",
-      "sha256": "6761c64350d8ef4950bd5f5f090a2c9bce35f7140d4cfcac16b1b1f80396a4fa"
+      "sha256": "09a3ffb7a1e3d7b3d854346003030283cd1f4b1118809180ff6eeee071803ec8"
     },
     {
       "path": "src\\meter_drain_fix.hpp",
       "sha256": "c4983edeaea7537abba6d6b5f2720ec180210a611f9649d9d89fc31868427daa"
+    },
+    {
+      "path": "src\\minhook\\include\\MinHook.h",
+      "sha256": "d5cf8db333895134398c7f69bac43f232835fda1cccbd86875c654cd69989b23"
+    },
+    {
+      "path": "src\\minhook\\src\\buffer.c",
+      "sha256": "27d64b9e3c30ff8d894fb20a5b6353a4b77b40dbea75690ec00a79440a4d85d7"
+    },
+    {
+      "path": "src\\minhook\\src\\buffer.h",
+      "sha256": "175ec5496c020509cf4c7670322b51b5bcd5b63a345bfefc4a19b43675857fa7"
+    },
+    {
+      "path": "src\\minhook\\src\\hde\\hde32.c",
+      "sha256": "2d4d7dd73d609028822aaf71ac05112b83fe6cc2ae2d6d71fa051b3fc6acfc43"
+    },
+    {
+      "path": "src\\minhook\\src\\hde\\hde32.h",
+      "sha256": "754579fbcec5f64fa229646ceecb241c0b7f31c8a0bb12370e604c316c569315"
+    },
+    {
+      "path": "src\\minhook\\src\\hde\\hde64.c",
+      "sha256": "06b588a5140e15f0a55e13ddadc7e3a4648f3223cefab2d5285b796a422bb9f5"
+    },
+    {
+      "path": "src\\minhook\\src\\hde\\hde64.h",
+      "sha256": "fd5b39e2865e12b9525ebda8fd9e9658b341ead5932d1bcb412a189f81ca42ca"
+    },
+    {
+      "path": "src\\minhook\\src\\hde\\pstdint.h",
+      "sha256": "975488009779ea99c7e04b83a160397d5cd7195cb5bf6ad79180805f756c7d00"
+    },
+    {
+      "path": "src\\minhook\\src\\hde\\table32.h",
+      "sha256": "e56f8641bd9133c1b99a1e6555b19eebe7ed663e5ea8de4edbe74ba461161ab4"
+    },
+    {
+      "path": "src\\minhook\\src\\hde\\table64.h",
+      "sha256": "0b6c69ad498e67907e0c574ab06123aee4ec30c99fa181099ea929a8d820bfc1"
+    },
+    {
+      "path": "src\\minhook\\src\\hook.c",
+      "sha256": "c6eec4f8dc5fb6513347c3f44fbdb25ca0bba7a2bcbe141d238c7da97094cd9d"
+    },
+    {
+      "path": "src\\minhook\\src\\trampoline.c",
+      "sha256": "58ae2dcc65317983535963654bb10a4398dae4a90da08af1007ab1dcf0db82a9"
+    },
+    {
+      "path": "src\\minhook\\src\\trampoline.h",
+      "sha256": "c93c66f8db04561f3345835f1185451f61043c1549e33425d87af86448580379"
     },
     {
       "path": "src\\move_priority.cpp",
@@ -312,7 +428,7 @@
     },
     {
       "path": "src\\stage_visibility_runtime.hpp",
-      "sha256": "e61ad758f14aa053ddbc707890cfe6bc1334789d900d5099bfe9f9039c6c1617"
+      "sha256": "75a5675e09ade7ebbdbd533279537d58e67b3c1f3161373949d021904943315e"
     },
     {
       "path": "src\\startup_skip_policy.hpp",
@@ -320,11 +436,11 @@
     },
     {
       "path": "src\\stun_modifier.cpp",
-      "sha256": "00e99e8fd509bd511a3dfbf7651d91752b449d21b093b793f2b35077ed5f2f69"
+      "sha256": "498bb61896d3cd48615baeee24f6cd4e9842589a8b5bd322a91c9cc1c5a4a685"
     },
     {
       "path": "src\\stun_modifier.hpp",
-      "sha256": "3f00ed60b0bd88b0cd741e598f0a5de90b3cd08e3acede5e361812396bd7d1cb"
+      "sha256": "1c7af8212a20ab1929a39c6444a6149d51d78732f05a2a6987d315f3e4d3d122"
     },
     {
       "path": "src\\toasty_lifecycle_policy.hpp",
@@ -340,15 +456,15 @@
     },
     {
       "path": "src\\trade_engine.cpp",
-      "sha256": "f3da47530b428f12fe4f38d34cd88ee93a205d9222d747fbfc841cb3222c6058"
+      "sha256": "cbd54f337c542eeebef35f0aeed03dce871eb1bfe4cdcb1ca81980073525c471"
     },
     {
       "path": "src\\trade_engine.hpp",
-      "sha256": "b59ddb697671418261c04512281d3830c09d17573ada752c523c202c2e8410e7"
+      "sha256": "4f21e5acb7c8c25651a0a4ec80fa0da51f073b0dee67e4634bd2007e6cec5b45"
     },
     {
       "path": "src\\trade_fix.cpp",
-      "sha256": "6dc5a3446838f66b3d55d3d180593c1a228c486faf97cad8c316441a40bc042e"
+      "sha256": "13c9df51a54aba5ff60ee3065d3d231bb232c14ac53f1f47fa864c95533d6178"
     },
     {
       "path": "src\\trade_fix.hpp",
@@ -367,112 +483,16 @@
       "sha256": "31995ecc5ebc02ccfb107c28637e99aeb3efb8d486f6a1ffd82ce825ef56b323"
     },
     {
-      "path": "src\\imgui\\imconfig.h",
-      "sha256": "a253e82c1960f8aa7594a51a8ac606a6235738c923f12d67a7742e88bf07ed63"
+      "path": "src\\xray_visuals_policy.hpp",
+      "sha256": "14ecd72bbd1048901f7a6a4432e1e200113ae361e1d2dc992661ff368b137298"
     },
     {
-      "path": "src\\imgui\\imgui.cpp",
-      "sha256": "594831847b5e0c95d15554c61c47a9e204d9ce87deed0b504e9c661a31bdb28c"
+      "path": "src\\xray_visuals_runtime.hpp",
+      "sha256": "3bcd88a5f7caba0899074e3eb334c9e4d849e93aa9ecc76e011b01fcaf3dd328"
     },
     {
-      "path": "src\\imgui\\imgui.h",
-      "sha256": "8470a6ba7841f0f2ddd50e137005079b27d6f61021c5372a72a628e6d8d27f08"
-    },
-    {
-      "path": "src\\imgui\\imgui_draw.cpp",
-      "sha256": "8f4867550086b3bd8444f232098b85a526c27dafb4df7ade772bc73cf8c217ec"
-    },
-    {
-      "path": "src\\imgui\\imgui_impl_dx9.cpp",
-      "sha256": "87f52b1e3b4a7c5036342c5945c9602a39190a3f6743a92935019d3e6f792959"
-    },
-    {
-      "path": "src\\imgui\\imgui_impl_dx9.h",
-      "sha256": "b494bd91c3aec6d7972f29c16abe992c2008e15c168b48cba0bcbced882c7260"
-    },
-    {
-      "path": "src\\imgui\\imgui_impl_win32.cpp",
-      "sha256": "677ed71e7d7d44cf0693ecd6a480366121885e7c1ee19ae3bdd7d6a5ea230a2f"
-    },
-    {
-      "path": "src\\imgui\\imgui_impl_win32.h",
-      "sha256": "02e1762148172d480cfdef1dab08ee7255ffade2a445379fdd005a301bf28214"
-    },
-    {
-      "path": "src\\imgui\\imgui_internal.h",
-      "sha256": "8304c957f0452f01d23ea951f39e9a94ddb61cd63f26f2ce8c6e5dc44d199d90"
-    },
-    {
-      "path": "src\\imgui\\imgui_tables.cpp",
-      "sha256": "f2ed29a8eb6ef19883a80bf1727120ed2962c0a28e584d4cf70f34f8d061f567"
-    },
-    {
-      "path": "src\\imgui\\imgui_widgets.cpp",
-      "sha256": "9d8a13aae4a217966cdbfc784bec4b9b2abe9bc2290a8ddffd2c4d117b2917bb"
-    },
-    {
-      "path": "src\\imgui\\imstb_rectpack.h",
-      "sha256": "2efa3d5f7d003c19743b15155dad9f46d9f9fc783a18893d703b431d3c990972"
-    },
-    {
-      "path": "src\\imgui\\imstb_textedit.h",
-      "sha256": "6cb9de88e714f42bdbdc25ba190f01e346a2b6eba727c2044acccc7e70966c70"
-    },
-    {
-      "path": "src\\imgui\\imstb_truetype.h",
-      "sha256": "5b7693f174b0458c7bec5522c8d6be4fe606d3f5da5082351959c14e59269b53"
-    },
-    {
-      "path": "src\\minhook\\include\\MinHook.h",
-      "sha256": "d5cf8db333895134398c7f69bac43f232835fda1cccbd86875c654cd69989b23"
-    },
-    {
-      "path": "src\\minhook\\src\\buffer.c",
-      "sha256": "27d64b9e3c30ff8d894fb20a5b6353a4b77b40dbea75690ec00a79440a4d85d7"
-    },
-    {
-      "path": "src\\minhook\\src\\buffer.h",
-      "sha256": "175ec5496c020509cf4c7670322b51b5bcd5b63a345bfefc4a19b43675857fa7"
-    },
-    {
-      "path": "src\\minhook\\src\\hook.c",
-      "sha256": "c6eec4f8dc5fb6513347c3f44fbdb25ca0bba7a2bcbe141d238c7da97094cd9d"
-    },
-    {
-      "path": "src\\minhook\\src\\trampoline.c",
-      "sha256": "58ae2dcc65317983535963654bb10a4398dae4a90da08af1007ab1dcf0db82a9"
-    },
-    {
-      "path": "src\\minhook\\src\\trampoline.h",
-      "sha256": "c93c66f8db04561f3345835f1185451f61043c1549e33425d87af86448580379"
-    },
-    {
-      "path": "src\\minhook\\src\\hde\\hde32.c",
-      "sha256": "2d4d7dd73d609028822aaf71ac05112b83fe6cc2ae2d6d71fa051b3fc6acfc43"
-    },
-    {
-      "path": "src\\minhook\\src\\hde\\hde32.h",
-      "sha256": "754579fbcec5f64fa229646ceecb241c0b7f31c8a0bb12370e604c316c569315"
-    },
-    {
-      "path": "src\\minhook\\src\\hde\\hde64.c",
-      "sha256": "06b588a5140e15f0a55e13ddadc7e3a4648f3223cefab2d5285b796a422bb9f5"
-    },
-    {
-      "path": "src\\minhook\\src\\hde\\hde64.h",
-      "sha256": "fd5b39e2865e12b9525ebda8fd9e9658b341ead5932d1bcb412a189f81ca42ca"
-    },
-    {
-      "path": "src\\minhook\\src\\hde\\pstdint.h",
-      "sha256": "975488009779ea99c7e04b83a160397d5cd7195cb5bf6ad79180805f756c7d00"
-    },
-    {
-      "path": "src\\minhook\\src\\hde\\table32.h",
-      "sha256": "e56f8641bd9133c1b99a1e6555b19eebe7ed663e5ea8de4edbe74ba461161ab4"
-    },
-    {
-      "path": "src\\minhook\\src\\hde\\table64.h",
-      "sha256": "0b6c69ad498e67907e0c574ab06123aee4ec30c99fa181099ea929a8d820bfc1"
+      "path": "tests\\artifacts\\recording.mkr",
+      "sha256": "04104858e0c54ba23ca471b09444c01b47e86b8ef5964102083ab905177fd0fc"
     },
     {
       "path": "tests\\asi_dependency.cpp",
@@ -487,8 +507,16 @@
       "sha256": "0b1f398d26eaebcb53d2b45094bfa85c8338bca7a78c822ed1b6bfbe58e9e0ef"
     },
     {
+      "path": "tests\\check_build_failure.ps1",
+      "sha256": "e880ed4495ff97c12fe0e40f6db0b1d1a3b2a2a6de42fc4a69cdfafa839d4188"
+    },
+    {
+      "path": "tests\\plugins\\invalid.asi",
+      "sha256": "08419650bcff80b7cdf91f3533bc49805d6b8648b9160c8f03629fe08a7e2c1a"
+    },
+    {
       "path": "tests\\regression.cpp",
-      "sha256": "d2198c4fc8228c202157e0c0dc6c65ea5e6334d4f37edf2b39d339d501261037"
+      "sha256": "de2921ed0f5b360b89f459a970777d25906d175411073eddaa227d4ceb9d46ef"
     },
     {
       "path": "tests\\run_asi_tests.bat",
@@ -497,18 +525,6 @@
     {
       "path": "tests\\run_tests.bat",
       "sha256": "6573baa5c86532842f46a0cf89840fce40f13ab294a4b8299ddbe2b09956c832"
-    },
-    {
-      "path": "tests\\artifacts\\recording.mkr",
-      "sha256": "04104858e0c54ba23ca471b09444c01b47e86b8ef5964102083ab905177fd0fc"
-    },
-    {
-      "path": "tests\\plugins\\invalid.asi",
-      "sha256": "08419650bcff80b7cdf91f3533bc49805d6b8648b9160c8f03629fe08a7e2c1a"
-    },
-    {
-      "path": "tests\\scripts\\asi_dependency.dll",
-      "sha256": "ec91bbd48e99fe9044cd1bff113e85637b3e9be3e0776c0aa44d7fc5c44bafac"
     },
     {
       "path": "tests\\scripts\\fixture.asi",

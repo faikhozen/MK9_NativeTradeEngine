@@ -12,6 +12,8 @@
 #include "void_lighting_policy.hpp"
 #include "void_render_policy.hpp"
 #include "clean_fighters_policy.hpp"
+#include "xray_visuals_policy.hpp"
+#include "grab_trade_policy.hpp"
 #include "wakeup_classification.hpp"
 #include "juggle_model.hpp"
 #include "../src/input_recording.hpp"
@@ -713,6 +715,86 @@ int main(int argc, char** argv) {
         CHECK(DeviceSlot(0)==-1);
         CHECK(DeviceSlot(0xE221A9)==-1);
         CHECK(DeviceSlot(0xE221A8+18*0x60C)==-1);
+    }
+    {
+        using namespace MK9TradeFix::XRayVisuals;
+        CHECK(IsXRayName("Subzero_XRAY"));
+        CHECK(IsXRayName("Scorpion_XRAY"));
+        CHECK(IsXRayName("Cyrax_Boss_XRAY"));
+        CHECK(IsXRayName("Anims_XRay_SubZero_OrganFreeze"));
+        CHECK(IsXRayName("PFX_Xray"));
+        CHECK(!IsXRayName("Scorpion_Fatality1"));
+        CHECK(!IsXRayName("SubZero_Victory"));
+        CHECK(!IsXRayName("CHAR_SubZero"));
+        CHECK(!IsXRayName(nullptr));
+        CHECK(IsXRayActorOrAsset("NPC_XRay_Male", "XRay_Male"));
+        CHECK(IsXRayActorOrAsset("CHAR_SubZero", "Skully"));
+        CHECK(IsXRayActorOrAsset("CHAR_Scorpion", "Meaty"));
+        CHECK(IsXRayActorOrAsset("CHAR_SubZero", "Organ_Xray_Anims"));
+        CHECK(IsXRayActorOrAsset("PFX_Xray", "PFX_BG02_MIC"));
+        CHECK(!IsXRayActorOrAsset("CHAR_SubZero", "SubZero_Mesh"));
+        CHECK(!IsXRayActorOrAsset("CHAR_Scorpion", "Scorpion_Spear"));
+        CHECK(IsXRayParticle("CHAR_SubZero", "Particles_XRay"));
+        CHECK(IsXRayParticle("Particles_XRay", "ImpactBurst"));
+        CHECK(!IsXRayParticle("CHAR_SubZero", "FX_IceBall"));
+        CHECK(!IsXRayParticle("FightingArt", "FX_HitSpark"));
+    }
+    {
+        using namespace MK9TradeFix::GrabTradePolicy;
+        // Coupled hit-grab classification
+        AttackSnapshot jaxAirGrab;
+        jaxAirGrab.moveClass = MOVE_CLASS_SPECIAL;
+        jaxAirGrab.atkType = 11;
+        jaxAirGrab.isAttackerPrivateReaction = true;
+        CHECK(IsCoupledHitGrab(jaxAirGrab));
+
+        AttackSnapshot strykerBaton;
+        strykerBaton.moveClass = MOVE_CLASS_SPECIAL;
+        strykerBaton.atkType = 8;
+        strykerBaton.isAttackerPrivateReaction = true;
+        CHECK(IsCoupledHitGrab(strykerBaton));
+
+        AttackSnapshot cmdGrabSharedRx;
+        cmdGrabSharedRx.moveClass = MOVE_CLASS_EX_SPECIAL;
+        cmdGrabSharedRx.atkType = 11;
+        CHECK(IsCoupledHitGrab(cmdGrabSharedRx));
+
+        AttackSnapshot namedGrabRx;
+        namedGrabRx.moveClass = MOVE_CLASS_SPECIAL;
+        namedGrabRx.reactionFuncName = "rx_baton_takedown_victim";
+        CHECK(IsCoupledHitGrab(namedGrabRx));
+
+        // Jade b+BP normal weapon sweep (atkType 11 on normal weapon) stays trade-eligible
+        AttackSnapshot jadeSweep;
+        jadeSweep.moveClass = MOVE_CLASS_NORMAL_WEAPON;
+        jadeSweep.atkType = 11;
+        jadeSweep.reactionFuncName = "rx_sweep_knockdown";
+        CHECK(!IsCoupledHitGrab(jadeSweep));
+
+        // Standard physical specials & normals stay trade-eligible
+        AttackSnapshot shadowKick;
+        shadowKick.moveClass = MOVE_CLASS_SPECIAL;
+        shadowKick.atkType = 8;
+        shadowKick.reactionFuncName = "rx_knockdown";
+        CHECK(!IsCoupledHitGrab(shadowKick));
+
+        // Blocked hits and projectiles are never coupled hit-grabs
+        AttackSnapshot blockedGrab = jaxAirGrab;
+        blockedGrab.isBlocked = true;
+        CHECK(!IsCoupledHitGrab(blockedGrab));
+
+        AttackSnapshot projSpecial = strykerBaton;
+        projSpecial.isProjectile = true;
+        CHECK(!IsCoupledHitGrab(projSpecial));
+
+        // Option A clean winner clash resolution
+        CHECK(ResolveCoupledGrabClash(false, false, 100, 100, 1, 2, 110) == ClashOutcome::MutualTrade);
+        CHECK(ResolveCoupledGrabClash(true,  false, 102, 100, 2, 1, 110) == ClashOutcome::CurrentWins);
+        CHECK(ResolveCoupledGrabClash(false, true,  100, 102, 1, 2, 110) == ClashOutcome::DeferredWins);
+        CHECK(ResolveCoupledGrabClash(true,  true,  100, 102, 1, 2, 110) == ClashOutcome::CurrentWins);
+        CHECK(ResolveCoupledGrabClash(true,  true,  102, 100, 1, 2, 110) == ClashOutcome::DeferredWins);
+        CHECK(ResolveCoupledGrabClash(true,  true,  100, 100, 1, 2, 110) == ClashOutcome::CurrentWins);  // even frame -> P1
+        CHECK(ResolveCoupledGrabClash(true,  true,  100, 100, 1, 2, 111) == ClashOutcome::DeferredWins); // odd frame -> P2
     }
     CompatibilityTests(argv[1]);
     // An unsupported host must be able to load the forwarding DLL without

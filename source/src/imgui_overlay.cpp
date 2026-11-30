@@ -61,6 +61,8 @@ namespace MK9Overlay {
     struct CachedDecl {
         IDirect3DVertexDeclaration9* pDecl;
         bool isStage;
+        bool hasSkinning;
+        bool is2D;
     };
     static CachedDecl s_CachedDecls[32] = {};
     static int s_NumCachedDecls = 0;
@@ -1330,29 +1332,6 @@ namespace MK9Overlay {
             s_ActiveSubMode = 1;
         }
         if (isReplayModeActive) ImGui::PopStyleColor();
-        ImGui::SameLine(ImGui::GetWindowWidth() - 250.0f);
-        {
-            bool isNativeFull = MK9TradeFix::IsNativeSuperMeterFull();
-            if (isNativeFull) ImGui::BeginDisabled();
-            const char* meterModeItems[] = { "NORMAL", "FULL", "REFILL" };
-            int curMeterMode = (int)MK9TradeFix::MeterDrainFix::g_SuperMeterPracticeMode;
-            ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Super Meter:");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(120.0f);
-            if (ImGui::Combo("##RecSuperMeterMode", &curMeterMode, meterModeItems, IM_ARRAYSIZE(meterModeItems))) {
-                MK9TradeFix::MeterDrainFix::g_SuperMeterPracticeMode = (MK9TradeFix::MeterDrainFix::SuperMeterPracticeMode)curMeterMode;
-            }
-            if (isNativeFull) {
-                ImGui::EndDisabled();
-                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-                    ImGui::SetTooltip("Disabled: In-game Practice Options Super Meter is currently set to FULL.");
-                }
-            } else {
-                if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("NORMAL: Standard meter behavior.\nFULL: Continuously maintains 100%% Super Meter.\nREFILL: If P1/P2 does not attack for 4 seconds, automatically refills their meter to 100%%.");
-                }
-            }
-        }
         ImGui::PopStyleVar();
 
         ImGui::Spacing();
@@ -1716,30 +1695,6 @@ namespace MK9Overlay {
                            globalEnabled ? "[ACTIVE]" : "[DISABLED]");
 
         rev.SetTargetPlayer(2);
-
-        ImGui::SameLine(ImGui::GetWindowWidth() - 250.0f);
-        {
-            bool isNativeFull = MK9TradeFix::IsNativeSuperMeterFull();
-            if (isNativeFull) ImGui::BeginDisabled();
-            const char* meterModeItems[] = { "NORMAL", "FULL", "REFILL" };
-            int curMeterMode = (int)MK9TradeFix::MeterDrainFix::g_SuperMeterPracticeMode;
-            ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Super Meter:");
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(120.0f);
-            if (ImGui::Combo("##RevSuperMeterMode", &curMeterMode, meterModeItems, IM_ARRAYSIZE(meterModeItems))) {
-                MK9TradeFix::MeterDrainFix::g_SuperMeterPracticeMode = (MK9TradeFix::MeterDrainFix::SuperMeterPracticeMode)curMeterMode;
-            }
-            if (isNativeFull) {
-                ImGui::EndDisabled();
-                if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-                    ImGui::SetTooltip("Disabled: In-game Practice Options Super Meter is currently set to FULL.");
-                }
-            } else {
-                if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("NORMAL: Standard meter behavior.\nFULL: Continuously maintains 100%% Super Meter.\nREFILL: If P1/P2 does not attack for 4 seconds, automatically refills their meter to 100%%.");
-                }
-            }
-        }
 
         auto currentStance = rev.GetDummyIdleStance();
         auto RenderStanceButton = [&](const char* label, MK9TradeFix::DummyIdleStance stance, float width) {
@@ -2166,7 +2121,7 @@ namespace MK9Overlay {
 
         char windowTitle[256];
         snprintf(windowTitle, sizeof(windowTitle),
-                 "MK9 Native Physical Trade Engine v0.6710b-dev8-r1 - Live In-Game Console | Extra: [%s]###MK9MainConsoleWindow",
+                 "MK9 Native Physical Trade Engine v0.6710c - Live In-Game Console | Extra: [%s]###MK9MainConsoleWindow",
                  MK9TradeFix::StunModifier::GetCurrentPresetName());
 
         if (ImGui::Begin(windowTitle, &g_ConsoleOpen, windowFlags)) {
@@ -2223,6 +2178,37 @@ namespace MK9Overlay {
                     MK9TradeFix::SetDisplayMode((MK9TradeFix::DisplayMode)currentDisplayMode);
                 }
                 if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", "Window Display Mode (Cycle with F10)");
+
+                // Super Meter Dropdown in MenuBar (Available in Training Mode regardless of P2 Dummy control, unless native Super Meter is FULL)
+                ImGui::SameLine();
+                {
+                    bool inTrainingMenuBar = MK9TradeFix::IsTrainingMode();
+                    bool isNativeFull = MK9TradeFix::IsNativeSuperMeterFull();
+                    bool disableMeter = (!inTrainingMenuBar || isNativeFull);
+                    if (disableMeter) ImGui::BeginDisabled();
+                    const char* meterModeItems[] = { "NORMAL", "FULL", "REFILL" };
+                    int curMeterMode = (int)MK9TradeFix::MeterDrainFix::g_SuperMeterPracticeMode;
+                    ImGui::TextDisabled("| Super Meter:");
+                    ImGui::SameLine();
+                    ImGui::SetNextItemWidth(90.0f);
+                    if (ImGui::Combo("##MenuBarSuperMeterCombo", &curMeterMode, meterModeItems, IM_ARRAYSIZE(meterModeItems))) {
+                        MK9TradeFix::MeterDrainFix::g_SuperMeterPracticeMode = (MK9TradeFix::MeterDrainFix::SuperMeterPracticeMode)curMeterMode;
+                    }
+                    if (disableMeter) {
+                        ImGui::EndDisabled();
+                        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+                            if (!inTrainingMenuBar) {
+                                ImGui::SetTooltip("Disabled: Super Meter override is only available in Practice / Training Mode.");
+                            } else {
+                                ImGui::SetTooltip("Disabled: In-game Practice Options Super Meter is currently set to FULL.");
+                            }
+                        }
+                    } else {
+                        if (ImGui::IsItemHovered()) {
+                            ImGui::SetTooltip("NORMAL: Standard meter behavior.\nFULL: Continuously maintains 100%% Super Meter.\nREFILL: If P1/P2 does not attack for 4 seconds, automatically refills their meter to 100%%.");
+                        }
+                    }
+                }
 
                 // Right-aligned Telemetry & Opacity in MenuBar
                 bool inMatchMenuBar = MK9TradeFix::IsMatchActive();
@@ -2616,9 +2602,13 @@ namespace MK9Overlay {
                     ImGui::Separator();
                     ImGui::Spacing();
 
-                    if (ImGui::CollapsingHeader("Clean Fighters", ImGuiTreeNodeFlags_DefaultOpen)) {
+                    if (ImGui::CollapsingHeader("Clean Fighters, X-Ray Visuals & Fatality Control", ImGuiTreeNodeFlags_DefaultOpen)) {
                         ImGui::Spacing();
                         MK9TradeFix::ExtraGameplay::RenderCleanFightersUI();
+                        ImGui::Spacing();
+                        ImGui::Separator();
+                        ImGui::Spacing();
+                        MK9TradeFix::ExtraGameplay::RenderFatalityControlUI();
                         ImGui::Spacing();
                     }
                     if (ImGui::CollapsingHeader("Stage Background & Floor Grid (Void Mode)", ImGuiTreeNodeFlags_DefaultOpen)) {
@@ -2907,8 +2897,6 @@ namespace MK9Overlay {
                 // TAB 3: Extras (Custom Meter, Knockdown, Move Priority)
                 // =========================================================
                 if (ImGui::BeginTabItem("Extras")) {
-                    ImGui::Spacing();
-                    RenderControllerPortConfigUI("Extras");
                     ImGui::Spacing();
                     ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.3f, 1.0f), "Extras Subsystem & Extended Combat Controls:");
                     ImGui::Spacing();
@@ -5273,6 +5261,12 @@ namespace MK9Overlay {
                 RenderDummyIdleStanceHUD();
             }
 
+            // 3.5. Level 3 Fatality Pitch-Black Screen Blackout
+            if (MK9TradeFix::ExtraGameplay::IsFatalityBlackoutActive()) {
+                ImDrawList* blackoutList = g_ConsoleOpen ? ImGui::GetBackgroundDrawList() : ImGui::GetForegroundDrawList();
+                blackoutList->AddRectFilled(ImVec2(0.0f, 0.0f), io.DisplaySize, IM_COL32(0, 0, 0, 255));
+            }
+
             // 4. Main Live Console (Rendered last so it always remains on top of all in-game HUDs)
             if (g_ConsoleOpen) {
                 RenderConsoleUI();
@@ -5362,32 +5356,35 @@ namespace MK9Overlay {
         return scene;
     }
     static HRESULT WINAPI hkDrawIndexedPrimitive(IDirect3DDevice9* pDevice, D3DPRIMITIVETYPE Type, INT BaseVertexIndex, UINT MinVertexIndex, UINT NumVertices, UINT StartIndex, UINT PrimCount) {
-        // Fast path: if Void Mode (Disable Background) is disabled or match is not loaded up, immediately bypass with zero overhead
-        if (!MK9TradeFix::VoidRender::Active(MK9TradeFix::ExtraGameplay::g_DisableBackground,MK9TradeFix::IsMatchLoadedUp()) || g_IsInsideImGuiRender || !pDevice) {
+        const bool voidActive = MK9TradeFix::VoidRender::Active(MK9TradeFix::ExtraGameplay::g_DisableBackground,MK9TradeFix::IsMatchLoadedUp());
+        const bool fatalityHide = MK9TradeFix::ExtraGameplay::IsFatalityVisualHideActive();
+        // Fast path: if neither Void Mode nor Level 3 Invisible Fatality is active, immediately bypass with zero overhead
+        if ((!voidActive && !fatalityHide) || g_IsInsideImGuiRender || !pDevice) {
             return oDrawIndexedPrimitive(pDevice, Type, BaseVertexIndex, MinVertexIndex, NumVertices, StartIndex, PrimCount);
         }
         DWORD colorWrite=0;
         if(!IsVoidSceneTarget(pDevice) || (SUCCEEDED(pDevice->GetRenderState(D3DRS_COLORWRITEENABLE,&colorWrite)) && colorWrite==0)) {
-            ++s_VoidAuxDraws;
+            if (voidActive) ++s_VoidAuxDraws;
             return oDrawIndexedPrimitive(pDevice, Type, BaseVertexIndex, MinVertexIndex, NumVertices, StartIndex, PrimCount);
         }
-        ++s_VoidSceneDraws;
+        if (voidActive) ++s_VoidSceneDraws;
 
         // Line rendering (floor grid, debug lines, collision visualizers) is always preserved
         if (Type == D3DPT_LINELIST) {
             return oDrawIndexedPrimitive(pDevice, Type, BaseVertexIndex, MinVertexIndex, NumVertices, StartIndex, PrimCount);
         }
 
-        // Dynamic VFX preservation:
-        // Alpha-blended & additive materials: All fireballs (Reptile Forceball, Liu Kang Fireball, Sub-Zero Ice Ball,
-        // Ermac Forceball, etc.), energy blasts, magic VFX, slime trails, and particle meshes.
-        // In Unreal Engine 3, true translucent/additive materials blend into the destination buffer (destBlend > D3DBLEND_ZERO).
-        // Opaque stage environment geometry uses destBlend == D3DBLEND_ZERO (or blending disabled), overwriting the background.
+        // Dynamic VFX check:
+        // Alpha-blended & additive materials (fireballs, blood sprays, gore bursts, fatality particle effects).
         DWORD alphaBlend = 0;
         DWORD destBlend = 0;
+        bool isTranslucentVFX = false;
         if (SUCCEEDED(pDevice->GetRenderState(D3DRS_ALPHABLENDENABLE, &alphaBlend)) && alphaBlend) {
             if (SUCCEEDED(pDevice->GetRenderState(D3DRS_DESTBLEND, &destBlend)) && destBlend > D3DBLEND_ZERO) {
-                return oDrawIndexedPrimitive(pDevice, Type, BaseVertexIndex, MinVertexIndex, NumVertices, StartIndex, PrimCount);
+                isTranslucentVFX = true;
+                if (!fatalityHide) {
+                    return oDrawIndexedPrimitive(pDevice, Type, BaseVertexIndex, MinVertexIndex, NumVertices, StartIndex, PrimCount);
+                }
             }
         }
 
@@ -5399,12 +5396,16 @@ namespace MK9Overlay {
             }
 
             bool isStage = false;
+            bool hasSkinning = false;
+            bool is2D = false;
             bool found = false;
 
             EnterCriticalSection(&s_DeclLock);
             for (int i = 0; i < s_NumCachedDecls; ++i) {
                 if (s_CachedDecls[i].pDecl == pDecl) {
                     isStage = s_CachedDecls[i].isStage;
+                    hasSkinning = s_CachedDecls[i].hasSkinning;
+                    is2D = s_CachedDecls[i].is2D;
                     found = true;
                     break;
                 }
@@ -5413,8 +5414,6 @@ namespace MK9Overlay {
             if (!found) {
                 D3DVERTEXELEMENT9 declElements[64];
                 UINT numElem = 0;
-                bool hasSkinning = false;
-                bool is2D = false;
                 if (SUCCEEDED(pDecl->GetDeclaration(declElements, &numElem))) {
                     for (UINT i = 0; i < numElem && declElements[i].Type != D3DDECLTYPE_UNUSED; ++i) {
                         if (declElements[i].Usage == D3DDECLUSAGE_BLENDWEIGHT || declElements[i].Usage == D3DDECLUSAGE_BLENDINDICES) {
@@ -5432,6 +5431,8 @@ namespace MK9Overlay {
                 if (s_NumCachedDecls < 32) {
                     s_CachedDecls[s_NumCachedDecls].pDecl = pDecl;
                     s_CachedDecls[s_NumCachedDecls].isStage = isStage;
+                    s_CachedDecls[s_NumCachedDecls].hasSkinning = hasSkinning;
+                    s_CachedDecls[s_NumCachedDecls].is2D = is2D;
                     s_NumCachedDecls++;
                 }
             }
@@ -5440,8 +5441,15 @@ namespace MK9Overlay {
             // Release after using declaration
             pDecl->Release();
 
-            // Suppress all static/environment stage geometry
-            if (isStage) {
+            // Level 3 Invisible Fatality: skip all skinned fighters/limbs/gore props and 3D blood/fatality VFX on GPU
+            // while keeping 2D HUD/banners and static stage geometry visible (zero UE3 state mutation = zero hangs).
+            if (fatalityHide && !is2D && (hasSkinning || isTranslucentVFX)) {
+                MK9TradeFix::ExtraGameplay::NotifyFatalityDrawHidden();
+                return D3D_OK;
+            }
+
+            // Void Mode: suppress all static/environment stage geometry
+            if (voidActive && isStage) {
                 ++s_VoidStageDraws;
                 return D3D_OK;
             }

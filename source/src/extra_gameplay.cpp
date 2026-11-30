@@ -17,12 +17,21 @@
 #include <cstring>
 #include "void_lighting_policy.hpp"
 #include "stage_visibility_runtime.hpp"
+#include "xray_visuals_runtime.hpp"
 #include "clean_fighters_runtime.hpp"
+#include "fatality_control_runtime.hpp"
 
 namespace MK9TradeFix {
 namespace ExtraGameplay {
 
     bool g_DisableBlood = false;
+    int  g_FatalityDisableMode = 0;
+    bool g_DisableXRayVisuals = false;
+    bool g_XRayUseCustomFilter = false;
+    bool g_XRayPreviewFilterAlways = false;
+    float g_XRayFilterDesaturation = 0.0f;
+    float g_XRayFilterBrightness = 1.0f;
+    float g_XRayFilterTint[3] = { 1.0f, 1.0f, 1.0f };
     bool g_DisableBackground = false;
     float g_VoidBgColor[3] = { 0.0f, 0.0f, 0.0f }; // Pure Black default (can be set to 0, 1, 0 for Green Screen)
     bool g_EnableFloorGrid = false;
@@ -984,13 +993,56 @@ namespace ExtraGameplay {
         }
 
         StageVisibility::Initialize();
+        XRayVisuals::Initialize();
         CleanFighters::Initialize();
+        FatalityControl::Initialize();
 
     }
 
     void FinalizeCleanFighters() {
+        XRayVisuals::Tick(g_DisableXRayVisuals, g_XRayUseCustomFilter, g_XRayPreviewFilterAlways,
+                          g_XRayFilterDesaturation, g_XRayFilterBrightness, g_XRayFilterTint);
         CleanFighters::Tick(GetP1Char(),GetP2Char(),g_DisableBlood);
+        FatalityControl::Tick(GetP1Char(),GetP2Char(),g_FatalityDisableMode);
         StageVisibility::Tick(GetP1Char(),GetP2Char(),g_DisableBackground && IsMatchLoadedUp());
+    }
+    bool ShouldBlockFatalityExecution() {
+        return FatalityControl::ShouldBlockFatalityExecution();
+    }
+    bool IsFatalityBlackoutActive() {
+        return FatalityControl::IsBlackoutActive();
+    }
+    bool IsFatalityVisualHideActive() {
+        return FatalityControl::IsVisualHideActive();
+    }
+    void NotifyFatalityDrawHidden() {
+        ++FatalityControl::s_HiddenDraws;
+    }
+    void NotifyFatalityCommandBlocked() {
+        ++FatalityControl::s_BlockedCommands;
+    }
+    void RenderFatalityControlUI() {
+        const char* modes[] = {
+            "Off (Vanilla - Fatalities Enabled)",
+            "Block During Finish Him/Her (Redirect to Jab / FP)",
+            "Invisible Fatality (Hide Fighters, Gore Props & FX)"
+        };
+        if (g_FatalityDisableMode < 0 || g_FatalityDisableMode > 2) g_FatalityDisableMode = 0;
+        ImGui::TextColored(ImVec4(0.4f, 0.9f, 1.0f, 1.0f), "Fatality Disabling Mode:");
+        ImGui::SetNextItemWidth(430.0f);
+        ImGui::Combo("##FatalityDisableModeCombo", &g_FatalityDisableMode, modes, IM_ARRAYSIZE(modes));
+        if (g_FatalityDisableMode == 1) {
+            ImGui::TextWrapped("Finish Him/Her plays out normally, but any Fatality, Stage Fatality, or Babality (Human or CPU) is blocked and redirected into a standing Jab (FP / 1).");
+        } else if (g_FatalityDisableMode == 2) {
+            ImGui::TextWrapped("Fatalities execute natively while both fighters, dismembered limbs/gore props, and blood/fatality VFX are hidden on the GPU until Victory.");
+        } else {
+            ImGui::TextDisabled("Vanilla behavior: Finish Him/Her and Fatalities work normally.");
+        }
+        ImGui::TextDisabled("Hooks: VMXfer=%s | FinisherCheck=%s | Blocked: %u | Hidden draws: %u",
+            FatalityControl::s_VMHookReady.load() ? "OK" : "OFF",
+            FatalityControl::s_FinisherHooksReady.load() ? "OK" : "OFF",
+            FatalityControl::s_BlockedCommands.load(),
+            FatalityControl::s_HiddenDraws.load());
     }
     void RenderCleanFightersUI() {
         ImGui::Checkbox("Clean fighters: no blood or battle damage",&g_DisableBlood);
@@ -998,6 +1050,58 @@ namespace ExtraGameplay {
         if(!CleanFighters::s_Ready.load()) ImGui::TextDisabled("Unavailable: native particle hooks did not initialize.");
         else ImGui::Text("Blood effects cleared: %u | Mesh resets: %u | Faults: %u",
             CleanFighters::s_BloodTemplates.load(),CleanFighters::s_DamageResets.load(),CleanFighters::s_Faults.load());
+
+        ImGui::Spacing();
+        ImGui::Checkbox("Disable X-Ray visuals & filters (streaming mode)",&g_DisableXRayVisuals);
+        ImGui::TextWrapped("Hides X-Ray skeleton/organ overlays, translucent skin overrides, and B&W screen filters while keeping fighters visible and the X-Ray attack/damage intact.");
+        if(!XRayVisuals::s_Ready.load()) {
+            ImGui::TextDisabled("Unavailable: native X-Ray cinema hooks did not initialize.");
+        } else {
+            ImGui::Text("Filters: %u | Materials: %u | Actors: %u | FX: %u | Faults: %u",
+                XRayVisuals::s_FilterBlocks.load(),XRayVisuals::s_MaterialBlocks.load(),
+                XRayVisuals::s_ActorHides.load(),XRayVisuals::s_ParticleBlocks.load(),XRayVisuals::s_Faults.load());
+            if (g_DisableXRayVisuals) {
+                ImGui::Indent(12.0f);
+                ImGui::Checkbox("Customize X-Ray screen filter", &g_XRayUseCustomFilter);
+                if (g_XRayUseCustomFilter) {
+                    ImGui::SameLine();
+                    ImGui::Checkbox("Live preview (always on)", &g_XRayPreviewFilterAlways);
+                    ImGui::SliderFloat("Desaturation (0=Color, 1=B&W)", &g_XRayFilterDesaturation, 0.0f, 1.0f, "%.2f");
+                    ImGui::SliderFloat("Brightness", &g_XRayFilterBrightness, 0.25f, 2.00f, "%.2f");
+                    ImGui::ColorEdit3("Screen Tint (RGB)", g_XRayFilterTint);
+                    if (ImGui::SmallButton("Clean Color")) {
+                        g_XRayFilterDesaturation = 0.0f; g_XRayFilterBrightness = 1.0f;
+                        g_XRayFilterTint[0] = 1.0f; g_XRayFilterTint[1] = 1.0f; g_XRayFilterTint[2] = 1.0f;
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Warm Cinema")) {
+                        g_XRayFilterDesaturation = 0.15f; g_XRayFilterBrightness = 1.05f;
+                        g_XRayFilterTint[0] = 1.0f; g_XRayFilterTint[1] = 0.88f; g_XRayFilterTint[2] = 0.72f;
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Cool Blue")) {
+                        g_XRayFilterDesaturation = 0.25f; g_XRayFilterBrightness = 0.95f;
+                        g_XRayFilterTint[0] = 0.72f; g_XRayFilterTint[1] = 0.86f; g_XRayFilterTint[2] = 1.0f;
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Crimson")) {
+                        g_XRayFilterDesaturation = 0.35f; g_XRayFilterBrightness = 0.95f;
+                        g_XRayFilterTint[0] = 1.0f; g_XRayFilterTint[1] = 0.65f; g_XRayFilterTint[2] = 0.65f;
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Sepia")) {
+                        g_XRayFilterDesaturation = 0.75f; g_XRayFilterBrightness = 1.0f;
+                        g_XRayFilterTint[0] = 1.0f; g_XRayFilterTint[1] = 0.86f; g_XRayFilterTint[2] = 0.66f;
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Classic B&W")) {
+                        g_XRayFilterDesaturation = 1.0f; g_XRayFilterBrightness = 1.0f;
+                        g_XRayFilterTint[0] = 1.0f; g_XRayFilterTint[1] = 1.0f; g_XRayFilterTint[2] = 1.0f;
+                    }
+                }
+                ImGui::Unindent(12.0f);
+            }
+        }
     }
     bool IsPlayerApplicable(int playerNum) {
         if(playerNum!=1 && playerNum!=2) return false;
@@ -1180,7 +1284,10 @@ namespace ExtraGameplay {
         UpdateMoveRecovery(p1Char, 1, s_P1Pacing);
         UpdateMoveRecovery(p2Char, 2, s_P2Pacing);
 
+        XRayVisuals::Tick(g_DisableXRayVisuals, g_XRayUseCustomFilter, g_XRayPreviewFilterAlways,
+                          g_XRayFilterDesaturation, g_XRayFilterBrightness, g_XRayFilterTint);
         CleanFighters::Tick(p1Char,p2Char,g_DisableBlood);
+        FatalityControl::Tick(p1Char,p2Char,g_FatalityDisableMode);
 
         // Keep move telemetry, but never restore scenery to refresh lighting.
         static bool s_WasSoulStealOngoing = false;
@@ -1322,6 +1429,9 @@ namespace ExtraGameplay {
         if ((int)dwUserIndex == GetPlayerXInputPort(1)) playerNum = 1;
         else if ((int)dwUserIndex == GetPlayerXInputPort(2)) playerNum = 2;
         else return;
+
+        // Fatality Block Mode: inject standing FP (1) Jab when a fatality transfer was redirected
+        FatalityControl::ApplyPendingJabInput(playerNum - 1, pState);
 
         // Practice Mode Reset Interception (P1 Select / Back Button on Gamepad)
         if (IsTrainingMode() && playerNum == 1) {

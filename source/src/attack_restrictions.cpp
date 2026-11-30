@@ -1,8 +1,10 @@
 #include "attack_restrictions.hpp"
 #include "engine_common.hpp"
+#include "extra_gameplay.hpp"
 #include "minhook/include/MinHook.h"
 #include "imgui/imgui.h"
 #include <atomic>
+#include <cctype>
 #include <cstring>
 
 namespace MK9TradeFix { namespace AttackRestrictions {
@@ -214,9 +216,26 @@ static void CountCancel(MoveKind kind) {
 typedef void (__cdecl *CommandQueryFn)();
 static CommandQueryFn s_CommandQuery = nullptr;
 static CommandQueryFn s_AlternateXRayQuery = nullptr;
+static bool IsFatalityCommandName(const char* name) {
+    if (!name) return false;
+    auto hasSub = [](const char* h, const char* n) -> bool {
+        const size_t nlen = std::strlen(n);
+        for (size_t i = 0; h[i]; ++i) {
+            size_t j = 0;
+            while (j < nlen && h[i + j] &&
+                   std::tolower((unsigned char)h[i + j]) == std::tolower((unsigned char)n[j])) {
+                ++j;
+            }
+            if (j == nlen) return true;
+        }
+        return false;
+    };
+    return hasSub(name, "fatality") || hasSub(name, "babality") || hasSub(name, "stage_fatal");
+}
 static bool RejectCommandQuery() {
     const Settings s = GetSettings();
-    if (!s.disableSpecials && !s.disableEnhanced && !s.disableXRay &&
+    const bool blockFatality = ExtraGameplay::ShouldBlockFatalityExecution();
+    if (!blockFatality && !s.disableSpecials && !s.disableEnhanced && !s.disableXRay &&
         !s.disableNormalToSpecial && !s.disableNormalToEnhanced && !s.disableNormalToXRay && !s.limitAirSpecialHeight) return false;
     __try {
         const uintptr_t vm = *(uintptr_t*)0x00E39DF4;
@@ -227,6 +246,11 @@ static bool RejectCommandQuery() {
         if (!name || IsBadReadPtr(name, 64)) return false;
         char bounded[65] = {};
         std::memcpy(bounded, name, 64);
+        if (blockFatality && IsFatalityCommandName(bounded)) {
+            *(uint32_t*)(vm + 0x1C) = 0;
+            ExtraGameplay::NotifyFatalityCommandBlocked();
+            return true;
+        }
         const MoveKind kind = KindFromCommandFunction(bounded);
         if (kind == MoveKind::Other) return false;
         typedef void* (__cdecl *ResolveActorFn)(uint32_t, uint32_t, uint32_t);
@@ -299,11 +323,18 @@ typedef int (__fastcall *EligibilityFn)(void*, void*, void*);
 static EligibilityFn s_Eligibility = nullptr;
 static bool RejectMove(void* owner, void* move) {
     const Settings s = GetSettings();
-    if (s.disableSpecials || s.disableEnhanced || s.disableXRay || s.disableNormalToSpecial ||
+    const bool blockFatality = ExtraGameplay::ShouldBlockFatalityExecution();
+    if (blockFatality || s.disableSpecials || s.disableEnhanced || s.disableXRay || s.disableNormalToSpecial ||
         s.disableNormalToEnhanced || s.disableNormalToXRay || s.limitAirSpecialHeight) {
         __try {
             if (move && (uintptr_t)move >= 0x00400000) {
                 const uint32_t type=*(uint32_t*)((uintptr_t)move + 0x70);
+                // Live script identities (attack_restrictions.hpp): 3=fatality, 10=babality (15=legacy taxonomy).
+                // Rejecting before motion match lets the button press naturally execute a normal Jab/1 instead of freezing!
+                if (blockFatality && (type == 3u || type == 10u || type == 15u)) {
+                    ExtraGameplay::NotifyFatalityCommandBlocked();
+                    return true;
+                }
                 const MoveKind kind = KindFromNativeType(type);
                 const int player = PlayerForOwner(owner);
                 const bool inNormal = InNativeNormal(player);
